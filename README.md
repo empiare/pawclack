@@ -1,10 +1,10 @@
-# Clack Clack 桌面宠物 · 开源重建版（Windows x64）
+# PawClack（爪敲）· 键鼠同步桌面宠物（Clack Clack 0.2.45 开源重建版）
 
-[![build](https://github.com/empiare/clack-clack-re/actions/workflows/build.yml/badge.svg)](https://github.com/empiare/clack-clack-re/actions/workflows/build.yml)
+[![build](https://github.com/empiare/pawclack/actions/workflows/build.yml/badge.svg)](https://github.com/empiare/pawclack/actions/workflows/build.yml)
 
 > 你敲键盘，它也敲键盘。十五只猫轮流陪你上班的键鼠同步桌宠。
 >
-> 本仓库是闭源桌宠 **Clack Clack 0.2.45**（Windows x64）的**非官方开源重建**：用 Rust + Tauri 2 重新实现了原版 `clack-clack.exe` 的后端，并沿用原版前端资源（HTML / JS / CSS / 音效 / 美术），可自行编译打包为 NSIS 安装程序。
+> **PawClack**（paw + clack，猫爪敲键盘的声音）是闭源桌宠 **Clack Clack 0.2.45**（Windows x64）的**非官方开源重建**：用 Rust + Tauri 2 重新实现了原版 `clack-clack.exe` 的后端，并沿用原版前端资源（HTML / JS / CSS / 音效 / 美术），可自行编译打包为 NSIS 安装程序。为兼容原版前端，应用本体、exe 名（`clack-clack.exe`）与 identifier 保持与原版一致。
 
 ![预览](docs/preview.png)
 
@@ -28,7 +28,7 @@
 
 ## 下载安装
 
-1. 打开本仓库的 [Releases](https://github.com/empiare/clack-clack-re/releases) 页面，下载最新的 `Clack.Clack_0.2.45_x64-setup.exe`（由 GitHub Actions 自动构建，GitHub 会把文件名中的空格替换为 `.`）。也可以在 Actions 页面的最近一次运行里下载 Artifact。
+1. 打开本仓库的 [Releases](https://github.com/empiare/pawclack/releases) 页面，下载最新的 `Clack.Clack_0.2.45_x64-setup.exe`（由 GitHub Actions 自动构建，GitHub 会把文件名中的空格替换为 `.`）。也可以在 Actions 页面的最近一次运行里下载 Artifact。
 2. 运行安装向导（currentUser 模式，无需管理员权限）。Windows 11 自带 WebView2；Windows 10 安装器会在缺少 WebView2 Runtime 时联网补齐。
 3. 安装包未做商业代码签名，SmartScreen 提示时选择「更多信息 → 仍要运行」。
 4. 首次运行后，配置与诊断日志位于 `%APPDATA%\dev.mossling.companion\`（`settings.json`、`diag.log`）。
@@ -59,8 +59,8 @@
 **构建步骤**
 
 ```bash
-git clone https://github.com/empiare/clack-clack-re.git
-cd clack-clack-re
+git clone https://github.com/empiare/pawclack.git
+cd pawclack
 npm install
 npm run build
 ```

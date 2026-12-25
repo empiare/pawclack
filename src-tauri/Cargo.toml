@@ -4,7 +4,7 @@ version = "0.2.45"
 description = "An original local-first desktop input companion"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/empiare/clack-clack-re"
+repository = "https://github.com/empiare/pawclack"
 
 [lib]
 name = "clack_clack_lib"
