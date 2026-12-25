@@ -1,0 +1,14 @@
+# Node
+node_modules/
+
+# Rust / Tauri build output (generated)
+src-tauri/target/
+src-tauri/gen/
+
+# Local logs / OS / editor files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

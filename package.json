@@ -1,0 +1,14 @@
+{
+  "name": "clack-clack",
+  "private": true,
+  "version": "0.2.45",
+  "description": "Unofficial open-source reconstruction of the Clack Clack desktop pet (Tauri 2 + Rust)",
+  "license": "MIT",
+  "scripts": {
+    "tauri": "tauri",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}
