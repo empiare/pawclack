@@ -28,7 +28,7 @@
 
 ## 下载安装
 
-1. 打开本仓库的 [Releases](https://github.com/empiare/clack-clack-re/releases) 页面，下载最新的 `Clack Clack_0.2.45_x64-setup.exe`（由 GitHub Actions 自动构建）。也可以在 Actions 页面的最近一次运行里下载 Artifact。
+1. 打开本仓库的 [Releases](https://github.com/empiare/clack-clack-re/releases) 页面，下载最新的 `Clack.Clack_0.2.45_x64-setup.exe`（由 GitHub Actions 自动构建，GitHub 会把文件名中的空格替换为 `.`）。也可以在 Actions 页面的最近一次运行里下载 Artifact。
 2. 运行安装向导（currentUser 模式，无需管理员权限）。Windows 11 自带 WebView2；Windows 10 安装器会在缺少 WebView2 Runtime 时联网补齐。
 3. 安装包未做商业代码签名，SmartScreen 提示时选择「更多信息 → 仍要运行」。
 4. 首次运行后，配置与诊断日志位于 `%APPDATA%\dev.mossling.companion\`（`settings.json`、`diag.log`）。
