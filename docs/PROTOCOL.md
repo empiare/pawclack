@@ -2,9 +2,9 @@
 
 以下协议由反混淆前端（`frontend-deobf/`）与原版二进制字符串表互证整理，重建版实现与之保持一致。
 
-## invoke 命令（26）
+## invoke 命令（27）
 
-`get_state`、`get_display_pose`、`get_settings_state`、`set_hit_regions{regions}`、`request_permission{kind}`、
+`get_state`、`get_display_pose`、`get_settings_state`、`set_hit_regions{regions}`、`set_hit_regions_3d{regions}`、`request_permission{kind}`、
 `open_privacy_settings{kind}`、`begin_drag`、`reset_window_bounds{width,height}`、`diag_note{note}`、
 `update_settings{patch}`、`renderer_heartbeat`、`pet_hidden`、`set_pet_hidden{hidden}`、
 `autostart_enabled`、`set_autostart{enabled}`、`open_link{url}`、`reveal_download{path}`、
@@ -96,6 +96,12 @@ alwaysOnTop, showOnAllSpaces, reducedMotion, hideInFullscreen, fullscreenTargets
   `dj-audio` 事件，以及 `get_state` / `get_display_pose` 的定时同步；品种、缩放、镜像、工作模式、
   `showKeyBubbles`、`privacyMode`、`paused`、`reducedMotion`、`christmasAccessory` 等设置都从 `pet-settings` 读取。
 - **回退**：WebGL 初始化或渲染抛错时置 `fallback2d`，`getImageData` 直接返回原 2D 画布像素。
+- **3D 命中区域（`set_hit_regions_3d`，新增）**：渲染器按当前 3D 场景（缩放 / 镜像 / 品种 / 工作模式）把猫、
+  键盘（或打碟机 / 手柄）与鼠标的实际投影包围盒投影到窗口逻辑坐标，经 `set_hit_regions_3d` 上报
+  （猫为椭圆，设备与鼠标为矩形 / 椭圆）。Rust 的 `hit_regions_3d` 非空时优先于 2D 前端的 `hit_regions`，
+  用于光标穿透判定、悬停淡出与原生拖动；悬停旋转的判定同样基于这套投影区域，因此在任意 `scale`
+  下点击/拖动/悬停都对准画面里实际看到的 3D 猫。回退 2D 时上报空数组，自动切回 2D 命中区域。
+  在 3D 模式下，Rust 原生拖动命中时还会写一行 `drag check regions=N ...` 到 `diag.log`。
 - **设备朝向**：键盘、打碟机与手柄的操作面朝向猫咪（空格键 / 操作侧靠近猫，Esc 行靠近观众）：布局先在
   面内旋转 180°，再整体倾斜（`rotation.x = -2.3`）使键面 / 操作面的法线朝上并朝向猫，因此观众看到的是
   设备的底面 / 背面（带背板、橡胶脚垫、铭牌 / 电池仓等细节）；猫爪落在朝猫一侧的键面 / 转盘 / 手柄上

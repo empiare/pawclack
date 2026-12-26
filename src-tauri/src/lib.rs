@@ -52,6 +52,7 @@ pub fn run() {
             commands::get_state,
             commands::get_display_pose,
             commands::set_hit_regions,
+            commands::set_hit_regions_3d,
             commands::get_settings_state,
             commands::request_permission,
             commands::open_privacy_settings,
@@ -331,9 +332,14 @@ fn spawn_cursor_watcher(app: AppHandle) {
                 ) = {
                     let state = app.state::<AppState>();
                     let rt = state.runtime.lock().unwrap();
+                    let hit_regions = if rt.hit_regions_3d.is_empty() {
+                        rt.hit_regions.clone()
+                    } else {
+                        rt.hit_regions_3d.clone()
+                    };
                     (
                         rt.stored.settings.click_through,
-                        rt.hit_regions.clone(),
+                        hit_regions,
                         rt.stored.settings.hover_fade,
                         rt.stored.settings.hover_opacity,
                         rt.hidden,
@@ -376,6 +382,15 @@ fn spawn_cursor_watcher(app: AppHandle) {
                 // pointer-drag handler is hidden (display:none), so the window
                 // drag is started natively when the left button goes down while
                 // the cursor is inside a hit region.
+                if left_down && !was_left_down && in_region {
+                    crate::diag!(
+                        "drag check regions={} click_through={} hidden={} win7={}",
+                        hit_regions.len(),
+                        click_through,
+                        hidden,
+                        win7_layered
+                    );
+                }
                 if win7_layered
                     && left_down
                     && !was_left_down

@@ -111,7 +111,7 @@ npm run build
 │  ├─ tauri.conf.json   产品名 / identifier / CSP / frontendDist=../frontend / NSIS 配置
 │  └─ build.rs          tauri_build::build()（并监听 ../frontend 变化以重新嵌入资源）
 ├─ docs/
-│  ├─ PROTOCOL.md       前后端协议：26 个命令 / 9 个事件 / 37 个设置字段 / 更新与菜单 / 3D 渲染层
+│  ├─ PROTOCOL.md       前后端协议：27 个命令 / 9 个事件 / 37 个设置字段 / 更新与菜单 / 3D 渲染层
 │  ├─ REVERSE_ENGINEERING.md  逆向与重建过程记录（0.2.45）
 │  ├─ preview.png       2D 预览
 │  └─ preview-3d.png    3D 预览
@@ -127,7 +127,7 @@ npm run build
 |---|---|
 | `src/main.rs` | 入口 → `clack_clack_lib::run()` |
 | `src/lib.rs` | Builder、setup、主窗口、托盘与 9 语言菜单、设置窗口、窗口事件、光标命中 / 悬停 / 拖动、心跳与持久化线程 |
-| `src/commands.rs` | 26 个 `#[tauri::command]` 与内部辅助（含 3D 渲染用的 `get_display_pose`） |
+| `src/commands.rs` | 27 个 `#[tauri::command]` 与内部辅助（含 3D 渲染用的 `get_display_pose`、`set_hit_regions_3d`） |
 | `src/state.rs` | 运行时状态与事件载荷结构（`InputFrame` / `GamepadFrame` / `AudioStatus` 等） |
 | `src/settings.rs` | `Settings` / `SettingsPatch` / `StoredState`，`settings.json` 读写，猫名校验 |
 | `src/platform/windows.rs` | RawInput 键鼠监听（`ClackClackRawInputSink`）、XInput 手柄轮询 |

@@ -157,9 +157,8 @@ pub fn get_settings_state(state: State<AppState>) -> SettingsStateResponse {
     }
 }
 
-#[tauri::command]
-pub fn set_hit_regions(state: State<AppState>, regions: Vec<HitRegion>) -> Result<(), String> {
-    for region in &regions {
+fn validate_hit_regions(regions: &[HitRegion]) -> Result<(), String> {
+    for region in regions {
         if !region.x.is_finite()
             || !region.y.is_finite()
             || !region.width.is_finite()
@@ -170,8 +169,25 @@ pub fn set_hit_regions(state: State<AppState>, regions: Vec<HitRegion>) -> Resul
             return Err("Invalid interaction geometry".into());
         }
     }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_hit_regions(state: State<AppState>, regions: Vec<HitRegion>) -> Result<(), String> {
+    validate_hit_regions(&regions)?;
     let mut rt = state.runtime.lock().unwrap();
     rt.hit_regions = regions;
+    Ok(())
+}
+
+/// Hit regions reported by the 3D renderer. While non-empty they take
+/// precedence over the 2D frontend's regions (the 3D pet has its own
+/// projected footprint and scaling).
+#[tauri::command]
+pub fn set_hit_regions_3d(state: State<AppState>, regions: Vec<HitRegion>) -> Result<(), String> {
+    validate_hit_regions(&regions)?;
+    let mut rt = state.runtime.lock().unwrap();
+    rt.hit_regions_3d = regions;
     Ok(())
 }
 

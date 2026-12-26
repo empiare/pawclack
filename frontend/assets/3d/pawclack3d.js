@@ -372,6 +372,10 @@ class Pet3D {
     this._gpPrev = null;
     this.bubbles = [];
     this.bubbleTextures = new Map();
+    this.hitInfo = null;
+    this.hitRegionsRaw = null;
+    this.regionsDirty = false;
+    this._regionKey = "";
 
     this.buildKeyboard();
     this.buildMouse();
@@ -1052,6 +1056,94 @@ class Pet3D {
     }
   }
 
+  // ---- hit regions (projected from the actual 3D footprint) ---------------
+
+  projBox(box) {
+    const v = new THREE.Vector3();
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      v.set(
+        i & 1 ? box.max.x : box.min.x,
+        i & 2 ? box.max.y : box.min.y,
+        i & 4 ? box.max.z : box.min.z
+      );
+      v.project(this.camera);
+      const lx = (v.x * 0.5 + 0.5) * LOGICAL_W;
+      const ly = (0.5 - v.y * 0.5) * LOGICAL_H;
+      if (lx < x0) x0 = lx;
+      if (lx > x1) x1 = lx;
+      if (ly < y0) y0 = ly;
+      if (ly > y1) y1 = ly;
+    }
+    return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+  }
+
+  computeHitRegions(mode) {
+    if (!this.catRoot) return;
+    this.camera.updateMatrixWorld(true);
+    const savedX = this.sceneRoot.rotation.x;
+    const savedY = this.sceneRoot.rotation.y;
+    this.sceneRoot.rotation.set(0, 0, 0);
+    this.sceneRoot.updateMatrixWorld(true);
+    const box3 = (obj) => new THREE.Box3().setFromObject(obj);
+    const cat = this.projBox(box3(this.catRoot));
+    let device = null;
+    if (mode === "dj" && this.djDeck) device = this.projBox(box3(this.djDeck));
+    else if (mode === "game" && this.gamepadGroup) device = this.projBox(box3(this.gamepadGroup));
+    else if (this.keyboard) device = this.projBox(box3(this.keyboard));
+    let mouse = null;
+    if (mode === "desk" && this.mouse) mouse = this.projBox(box3(this.mouse));
+    this.sceneRoot.rotation.set(savedX, savedY, 0);
+    this.sceneRoot.updateMatrixWorld(true);
+
+    const pad = 5;
+    const catPad = 6;
+    const catRegion = {
+      x: cat.x - catPad,
+      y: cat.y - catPad,
+      width: cat.width + catPad * 2,
+      height: cat.height + catPad * 2,
+      kind: "ellipse",
+    };
+    const raw = [catRegion];
+    const deviceRegion = device
+      ? {
+          x: device.x - pad,
+          y: device.y - pad,
+          width: device.width + pad * 2,
+          height: device.height + pad * 2,
+          kind: "rect",
+        }
+      : null;
+    if (deviceRegion) raw.push(deviceRegion);
+    const mouseRegion = mouse
+      ? {
+          x: mouse.x - pad,
+          y: mouse.y - pad,
+          width: mouse.width + pad * 2,
+          height: mouse.height + pad * 2,
+          kind: "ellipse",
+        }
+      : null;
+    if (mouseRegion) raw.push(mouseRegion);
+    this.hitInfo = {
+      cat: {
+        cx: catRegion.x + catRegion.width / 2,
+        cy: catRegion.y + catRegion.height / 2,
+        rx: catRegion.width / 2,
+        ry: catRegion.height / 2,
+      },
+      device: deviceRegion,
+      mouse: mouseRegion,
+      raw,
+    };
+    this.hitRegionsRaw = raw;
+    this.regionsDirty = true;
+  }
+
   // ---- per-frame update ----------------------------------------------------
 
   update(nowMs, state) {
@@ -1062,6 +1154,8 @@ class Pet3D {
 
     const settings = state.settings || {};
     const input = state.input || {};
+    const mode =
+      settings.workMode === "dj" ? "dj" : settings.workMode === "game" ? "game" : "desk";
 
     const wantedBreed = settings.breed || "black";
     const wantedAccessory = settings.christmasAccessory || null;
@@ -1120,24 +1214,49 @@ class Pet3D {
     const kFast = 1 - Math.exp(-dt * 7);
     this.grip += (gripTarget - this.grip) * kFast;
 
-    // hover + yaw targets (un-scale the cursor around the pet anchor so the
-    // hover area follows the `scale` setting)
+    // hover + yaw targets: hit-test against the projected 3D footprint so the
+    // hover / rotation / native-drag area always matches what is visible.
+    const scl = clamp(Number(settings.scale) || 1, 0.4, 1.4);
+    const regionKey = `${scl}|${mode}|${settings.mirrorMode ? 1 : 0}|${settings.breed || "black"}|${
+      settings.christmasAccessory || ""
+    }`;
+    if (this._regionKey !== regionKey || !this.hitInfo) {
+      this._regionKey = regionKey;
+      this.computeHitRegions(mode);
+    }
     const cursor = input.cursor || { x: -9999, y: -9999 };
     const cx = cursor.x;
     const cy = cursor.y;
-    const scl = clamp(Number(settings.scale) || 1, 0.4, 1.4);
-    const ux = 230 + (cx - 230) / scl;
-    const uy = 405 + (cy - 405) / scl;
     let hover = false;
     let hoverT = 0;
+    let lookX = 0;
+    let lookY = 0;
     if (cx > -1000 && cy > -1000) {
-      const dx = (ux - HOVER_CX) / HOVER_RX;
-      const dy = (uy - HOVER_CY) / HOVER_RY;
-      const inCat = dx * dx + dy * dy <= 1;
-      const inKeyboard =
-        ux >= HOVER_CX - 125 && ux <= HOVER_CX + 125 && uy >= HOVER_CY + 85 && uy <= HOVER_CY + 165;
-      hover = inCat || inKeyboard;
-      hoverT = clamp((ux - HOVER_CX) / 115, -1, 1);
+      const info = this.hitInfo;
+      if (info && info.cat) {
+        const c = info.cat;
+        const dx = (cx - c.cx) / c.rx;
+        const dy = (cy - c.cy) / c.ry;
+        const inCat = dx * dx + dy * dy <= 1;
+        const inRect = (r) =>
+          !!r && cx >= r.x && cx <= r.x + r.width && cy >= r.y && cy <= r.y + r.height;
+        hover = inCat || inRect(info.device) || inRect(info.mouse);
+        hoverT = clamp((cx - c.cx) / (c.rx * 0.8), -1, 1);
+        lookX = clamp((cx - c.cx) / (c.rx * 1.4), -1, 1);
+        lookY = clamp((cy - c.cy) / (c.ry * 1.3), -1, 1);
+      } else {
+        const ux = 230 + (cx - 230) / scl;
+        const uy = 405 + (cy - 405) / scl;
+        const dx = (ux - HOVER_CX) / HOVER_RX;
+        const dy = (uy - HOVER_CY) / HOVER_RY;
+        const inCat = dx * dx + dy * dy <= 1;
+        const inKeyboard =
+          ux >= HOVER_CX - 125 && ux <= HOVER_CX + 125 && uy >= HOVER_CY + 85 && uy <= HOVER_CY + 165;
+        hover = inCat || inKeyboard;
+        hoverT = clamp((ux - HOVER_CX) / 115, -1, 1);
+        lookX = clamp((ux - HOVER_CX) / 170, -1, 1);
+        lookY = clamp((uy - HOVER_CY) / 170, -1, 1);
+      }
     }
     this.hover = hover;
 
@@ -1153,7 +1272,7 @@ class Pet3D {
     }
     const hoverYaw = hover ? hoverT * HOVER_YAW_MAX : 0;
     const targetYaw = clamp(baseYaw + hoverYaw, -1.15, 1.15);
-    const targetPitch = hover ? clamp((uy - HOVER_CY) / HOVER_RY, -1, 1) * HOVER_PITCH_MAX : 0;
+    const targetPitch = hover ? clamp(lookY, -1, 1) * HOVER_PITCH_MAX : 0;
     const kSlow = 1 - Math.exp(-dt * 6.5);
     this.yaw += (targetYaw - this.yaw) * kSlow;
     this.pitch += (targetPitch - this.pitch) * kSlow;
@@ -1161,8 +1280,6 @@ class Pet3D {
     this.sceneRoot.rotation.x = this.pitch;
 
     // head look-at + eye tracking
-    const lookX = clamp((ux - HOVER_CX) / 170, -1, 1);
-    const lookY = clamp((uy - HOVER_CY) / 170, -1, 1);
     if (this.headGroup) {
       this.headGroup.rotation.y += (lookX * 0.3 - this.headGroup.rotation.y) * kFast;
       this.headGroup.rotation.x += (lookY * 0.16 - this.headGroup.rotation.x) * kFast;
@@ -1189,8 +1306,6 @@ class Pet3D {
     }
 
     // work-mode props: desk keyboard, Party Time deck, Game Time gamepad
-    const mode =
-      settings.workMode === "dj" ? "dj" : settings.workMode === "game" ? "game" : "desk";
     if (this.keyboard) this.keyboard.visible = mode === "desk";
     if (this.mouse) this.mouse.visible = mode === "desk";
     if (this.djDeck) this.djDeck.visible = mode === "dj";
@@ -1426,6 +1541,14 @@ function bootstrap() {
     return pet;
   }
 
+  // Send the 3D renderer's projected hit regions to Rust when they change
+  // (they take precedence over the 2D frontend's regions).
+  function flushHitRegions() {
+    if (!pet || !pet.regionsDirty) return;
+    pet.regionsDirty = false;
+    origInvoke("set_hit_regions_3d", { regions: pet.hitRegionsRaw || [] }).catch(() => {});
+  }
+
   // The Tauri IPC bridge (__TAURI_INTERNALS__) is frozen/non-writable, so we
   // intercept the pixel readback of the original CPU-surface renderer instead:
   // its offscreen 2D canvas is hooked at getImageData() and served our 3D
@@ -1450,6 +1573,7 @@ function bootstrap() {
           const p = ensurePet(this.canvas.width, this.canvas.height);
           p.update(performance.now(), state);
           p.render();
+          flushHitRegions();
           state.lastOrigPresent = performance.now();
           state.lastPresentAny = state.lastOrigPresent;
           return p.readImageData(x, y, w, h);
@@ -1457,6 +1581,7 @@ function bootstrap() {
       } catch (err) {
         console.warn("[pawclack3d] 3D render failed, falling back to 2D:", err);
         state.fallback2d = true;
+        origInvoke("set_hit_regions_3d", { regions: [] }).catch(() => {});
         try {
           pet && pet.dispose();
         } catch {}
@@ -1511,6 +1636,7 @@ function bootstrap() {
     if (!pet || state.fallback2d) return;
     try {
       pet.update(now, state);
+      flushHitRegions();
       pet.render();
       // Top up the frame rate while the original 2D loop is idle (30 fps) or
       // during hover rotation, but only while the original loop is alive and
@@ -1528,6 +1654,7 @@ function bootstrap() {
     } catch (err) {
       console.warn("[pawclack3d] tick failed, falling back to 2D:", err);
       state.fallback2d = true;
+      origInvoke("set_hit_regions_3d", { regions: [] }).catch(() => {});
       try {
         pet && pet.dispose();
       } catch {}
