@@ -383,8 +383,8 @@ class Pet3D {
 
   buildKeyboard() {
     const kb = new THREE.Group();
-    kb.position.set(0, 0.44, 0.86);
-    kb.rotation.x = 0.92;
+    kb.position.set(0, 0.46, 0.86);
+    kb.rotation.x = -0.62;
     this.sceneRoot.add(kb);
     this.keyboard = kb;
 
@@ -424,13 +424,22 @@ class Pet3D {
         if (accent) mat = accentMat;
         const key = new THREE.Mesh(keyGeo, mat);
         key.scale.set(kw, kh, 0.075);
-        key.position.set(x + (units * unit) / 2, y, 0.055);
+        const centerX = x + (units * unit) / 2;
+        key.position.set(centerX, y, 0.055);
         kb.add(key);
-        const side = x + (units * unit) / 2 < 0 ? "L" : "R";
+        // The keyboard faces the cat (flipped 180° in-plane), so the screen
+        // side of a key is the opposite of its layout x coordinate.
+        const side = -centerX < 0 ? "L" : "R";
         this.keycaps.push({ mesh: key, side, baseZ: 0.055, press: 0 });
         x += units * unit;
       });
     });
+
+    // Face the cat: rotate the whole key layout 180° in-plane.
+    const flip = new THREE.Group();
+    flip.rotation.z = Math.PI;
+    while (kb.children.length) flip.add(kb.children[0]);
+    kb.add(flip);
   }
 
   buildMouse() {
@@ -461,8 +470,8 @@ class Pet3D {
 
   buildDjDeck() {
     const deck = new THREE.Group();
-    deck.position.set(0, 0.52, 0.84);
-    deck.rotation.x = 0.55;
+    deck.position.set(0, 0.5, 0.86);
+    deck.rotation.x = -0.55;
     deck.visible = false;
     this.sceneRoot.add(deck);
     this.djDeck = deck;
@@ -542,12 +551,18 @@ class Pet3D {
       led.position.set(0, 0.2 + i * 0.1, 0.13);
       deck.add(led);
     }
+
+    // Face the cat: rotate the whole deck layout 180° in-plane.
+    const flip = new THREE.Group();
+    flip.rotation.z = Math.PI;
+    while (deck.children.length) flip.add(deck.children[0]);
+    deck.add(flip);
   }
 
   buildGamepad() {
     const g = new THREE.Group();
     g.position.set(0, 0.5, 0.9);
-    g.rotation.x = 0.62;
+    g.rotation.x = -0.62;
     g.visible = false;
     this.sceneRoot.add(g);
     this.gamepadGroup = g;
@@ -609,6 +624,12 @@ class Pet3D {
       small.position.set(sx, 0.04, 0.1);
       g.add(small);
     }
+
+    // Face the cat: rotate the whole controller 180° in-plane.
+    const flip = new THREE.Group();
+    flip.rotation.z = Math.PI;
+    while (g.children.length) flip.add(g.children[0]);
+    g.add(flip);
   }
 
   dispose() {
@@ -724,18 +745,18 @@ class Pet3D {
     tailGroup.add(tailTip);
 
     // --- arms ---
-    // Shoulder at (±0.42, 1.44, 0.22); paws rest on the keyboard surface
-    // around (±0.42, 0.30, 0.84) in body-local coordinates.
+    // Shoulder at (±0.42, 1.44, 0.22); paws rest on the (upward-tilted)
+    // keyboard surface around (±0.42, 0.51, 1.13) in body-local coordinates.
     const makeArm = (side) => {
       const g = new THREE.Group();
       g.position.set(side * 0.42, 1.44, 0.22);
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 1.0, 8, 16), furMat);
-      arm.position.set(0, -0.57, 0.31);
-      arm.rotation.x = 2.64;
+      arm.position.set(0, -0.466, 0.458);
+      arm.rotation.x = 2.365;
       g.add(arm);
       const paw = new THREE.Mesh(new THREE.SphereGeometry(0.185, 20, 14), pawMat);
       paw.scale.set(1.0, 0.85, 1.15);
-      paw.position.set(0, -1.14, 0.62);
+      paw.position.set(0, -0.931, 0.915);
       g.add(paw);
       bodyGroup.add(g);
       return g;
@@ -1109,6 +1130,10 @@ class Pet3D {
     if (this.mouse) this.mouse.visible = mode === "desk";
     if (this.djDeck) this.djDeck.visible = mode === "dj";
     if (this.gamepadGroup) this.gamepadGroup.visible = mode === "game";
+    // paws rest on the keyboard keys / turntables / gamepad grips respectively
+    const armSpread = mode === "game" ? 0.62 : mode === "dj" ? 0.58 : 0.42;
+    if (this.armL) this.armL.position.x = -armSpread;
+    if (this.armR) this.armR.position.x = armSpread;
 
     // breathing / tail / arms
     const paused = !!(settings.paused || input.paused);

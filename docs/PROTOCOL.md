@@ -96,3 +96,6 @@ alwaysOnTop, showOnAllSpaces, reducedMotion, hideInFullscreen, fullscreenTargets
   `dj-audio` 事件，以及 `get_state` / `get_display_pose` 的定时同步；品种、缩放、镜像、工作模式、
   `showKeyBubbles`、`privacyMode`、`paused`、`reducedMotion`、`christmasAccessory` 等设置都从 `pet-settings` 读取。
 - **回退**：WebGL 初始化或渲染抛错时置 `fallback2d`，`getImageData` 直接返回原 2D 画布像素。
+- **设备朝向**：键盘、打碟机与手柄的操作面朝向猫咪（空格键 / 操作侧靠近猫，Esc 行靠近观众），
+  由各组内容在面内旋转 180° 实现；三者的倾斜方向为键面朝上朝前（可见），猫爪分别落在键帽、
+  打碟机转盘与手柄两侧（按工作模式自动调整手臂横向位置）。
