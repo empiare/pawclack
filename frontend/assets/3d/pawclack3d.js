@@ -383,8 +383,10 @@ class Pet3D {
 
   buildKeyboard() {
     const kb = new THREE.Group();
-    kb.position.set(0, 0.46, 0.86);
-    kb.rotation.x = -0.62;
+    // The keyboard faces the cat: key surface normal points up and away from
+    // the viewer (toward the cat), so the viewer sees the back/underside.
+    kb.position.set(0, 0.46, 1.0);
+    kb.rotation.x = -2.3;
     this.sceneRoot.add(kb);
     this.keyboard = kb;
 
@@ -394,6 +396,37 @@ class Pet3D {
     const slab = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.11), slabMat);
     slab.position.z = -0.02;
     kb.add(slab);
+
+    // Back/underside details (this is the side the viewer sees, since the
+    // keyboard faces the cat): inset back panel, rubber feet and a label.
+    const backMat = new THREE.MeshLambertMaterial({ color: 0x30343e });
+    const backPanel = new THREE.Mesh(
+      new THREE.BoxGeometry(width - 0.18, height - 0.18, 0.035),
+      backMat
+    );
+    backPanel.position.set(0, 0, -0.085);
+    kb.add(backPanel);
+    const footMat = new THREE.MeshLambertMaterial({ color: 0x121418 });
+    const footGeo = new THREE.BoxGeometry(0.18, 0.09, 0.05);
+    for (const fx of [-1, 1]) {
+      for (const fy of [-1, 1]) {
+        const foot = new THREE.Mesh(footGeo, footMat);
+        foot.position.set(fx * (width / 2 - 0.22), fy * (height / 2 - 0.2), -0.115);
+        kb.add(foot);
+      }
+    }
+    const label = new THREE.Mesh(
+      new THREE.BoxGeometry(0.58, 0.23, 0.012),
+      new THREE.MeshLambertMaterial({ color: 0xd9d3c4 })
+    );
+    label.position.set(0, 0.12, -0.108);
+    kb.add(label);
+    const labelLineMat = new THREE.MeshLambertMaterial({ color: 0x55525a });
+    for (let li = 0; li < 2; li++) {
+      const line = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.028, 0.004), labelLineMat);
+      line.position.set(li === 0 ? -0.04 : 0.0, 0.16 - li * 0.07, -0.115);
+      kb.add(line);
+    }
 
     const rows = [
       [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2],
@@ -470,8 +503,8 @@ class Pet3D {
 
   buildDjDeck() {
     const deck = new THREE.Group();
-    deck.position.set(0, 0.5, 0.86);
-    deck.rotation.x = -0.55;
+    deck.position.set(0, 0.46, 1.0);
+    deck.rotation.x = -2.3;
     deck.visible = false;
     this.sceneRoot.add(deck);
     this.djDeck = deck;
@@ -480,6 +513,22 @@ class Pet3D {
     const slab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 0.13), slabMat);
     slab.position.z = -0.02;
     deck.add(slab);
+    // back panel + feet for the viewer-facing underside
+    const deckBack = new THREE.Mesh(
+      new THREE.BoxGeometry(2.42, 0.82, 0.04),
+      new THREE.MeshLambertMaterial({ color: 0x363b47 })
+    );
+    deckBack.position.set(0, 0, -0.1);
+    deck.add(deckBack);
+    const deckFootMat = new THREE.MeshLambertMaterial({ color: 0x121418 });
+    const deckFootGeo = new THREE.BoxGeometry(0.2, 0.1, 0.05);
+    for (const fx of [-1, 1]) {
+      for (const fy of [-1, 1]) {
+        const foot = new THREE.Mesh(deckFootGeo, deckFootMat);
+        foot.position.set(fx * 1.08, fy * 0.3, -0.135);
+        deck.add(foot);
+      }
+    }
 
     const makeDisc = (x, accent) => {
       const holder = new THREE.Group();
@@ -561,8 +610,8 @@ class Pet3D {
 
   buildGamepad() {
     const g = new THREE.Group();
-    g.position.set(0, 0.5, 0.9);
-    g.rotation.x = -0.62;
+    g.position.set(0, 0.5, 1.0);
+    g.rotation.x = -2.3;
     g.visible = false;
     this.sceneRoot.add(g);
     this.gamepadGroup = g;
@@ -572,6 +621,22 @@ class Pet3D {
     const face = new THREE.MeshLambertMaterial({ color: 0x3b404c });
     const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.66, 0.16), shell);
     g.add(body);
+    // back panel (viewer-facing underside): battery cover + screws
+    const gpBack = new THREE.Mesh(
+      new THREE.BoxGeometry(0.62, 0.34, 0.04),
+      new THREE.MeshLambertMaterial({ color: 0x24272e })
+    );
+    gpBack.position.set(0, 0, -0.1);
+    g.add(gpBack);
+    const screwMat = new THREE.MeshLambertMaterial({ color: 0x566070 });
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 10), screwMat);
+        screw.rotation.x = Math.PI / 2;
+        screw.position.set(sx * 0.42, sy * 0.2, -0.09);
+        g.add(screw);
+      }
+    }
     for (const side of [-1, 1]) {
       const grip = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 14), shell);
       grip.scale.set(0.9, 1.35, 0.8);
@@ -745,18 +810,18 @@ class Pet3D {
     tailGroup.add(tailTip);
 
     // --- arms ---
-    // Shoulder at (±0.42, 1.44, 0.22); paws rest on the (upward-tilted)
-    // keyboard surface around (±0.42, 0.51, 1.13) in body-local coordinates.
+    // Shoulder at (±0.42, 1.44, 0.22); paws rest on the cat-facing key surface
+    // around (±0.42, 0.51, 0.69) in body-local coordinates.
     const makeArm = (side) => {
       const g = new THREE.Group();
       g.position.set(side * 0.42, 1.44, 0.22);
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 1.0, 8, 16), furMat);
-      arm.position.set(0, -0.466, 0.458);
-      arm.rotation.x = 2.365;
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.75, 8, 16), furMat);
+      arm.position.set(0, -0.466, 0.2345);
+      arm.rotation.x = 2.675;
       g.add(arm);
       const paw = new THREE.Mesh(new THREE.SphereGeometry(0.185, 20, 14), pawMat);
       paw.scale.set(1.0, 0.85, 1.15);
-      paw.position.set(0, -0.931, 0.915);
+      paw.position.set(0, -0.932, 0.469);
       g.add(paw);
       bodyGroup.add(g);
       return g;
@@ -1201,11 +1266,16 @@ class Pet3D {
     this.pressL += (0 - this.pressL) * kPress;
     this.pressR += (0 - this.pressR) * kPress;
     if (this.armL) {
-      this.armL.rotation.x = this.pressL * 0.15 + this.grip * 0.1;
+      this.armL.rotation.x = -this.grip * 0.25;
       this.armL.rotation.z = -this.grip * 0.8;
+      this.armL.scale.setScalar(1 + this.grip * 0.22);
+      this.armL.position.y = 1.44 - this.pressL * 0.055;
+      this.armL.position.z = 0.22 + this.pressL * 0.045;
     }
     if (this.armR) {
-      this.armR.rotation.x = this.pressR * 0.15;
+      this.armR.rotation.x = 0;
+      this.armR.position.y = 1.44 - this.pressR * 0.055;
+      this.armR.position.z = 0.22 + this.pressR * 0.045;
     }
     if (this.bodyGroup) {
       this.bodyGroup.rotation.z = -this.grip * 0.12;
