@@ -1086,6 +1086,43 @@ class Pet3D {
     this.camera.updateMatrixWorld(true);
     const savedX = this.sceneRoot.rotation.x;
     const savedY = this.sceneRoot.rotation.y;
+    // Project from a canonical neutral pose so the regions do not depend on
+    // transient animation state (breathing, blinking, head look, arm swing).
+    const saved = [];
+    const saveObj = (obj) => {
+      if (!obj) return null;
+      const rec = {
+        obj,
+        p: obj.position.clone(),
+        r: obj.rotation.clone(),
+        s: obj.scale.clone(),
+      };
+      saved.push(rec);
+      return rec;
+    };
+    const spread = mode === "game" ? 0.62 : mode === "dj" ? 0.58 : 0.42;
+    const head = saveObj(this.headGroup);
+    const body = saveObj(this.bodyGroup);
+    const armL = saveObj(this.armL);
+    const armR = saveObj(this.armR);
+    const tail = saveObj(this.tailGroup);
+    if (head) head.obj.rotation.set(0, 0, 0);
+    if (body) {
+      body.obj.rotation.set(0, 0, 0);
+      body.obj.position.set(0, 0, 0);
+      body.obj.scale.set(1, 1, 1);
+    }
+    if (armL) {
+      armL.obj.rotation.set(0, 0, 0);
+      armL.obj.position.set(-spread, 1.44, 0.22);
+      armL.obj.scale.setScalar(1);
+    }
+    if (armR) {
+      armR.obj.rotation.set(0, 0, 0);
+      armR.obj.position.set(spread, 1.44, 0.22);
+      armR.obj.scale.setScalar(1);
+    }
+    if (tail) tail.obj.rotation.set(0, 0, 0);
     this.sceneRoot.rotation.set(0, 0, 0);
     this.sceneRoot.updateMatrixWorld(true);
     const box3 = (obj) => new THREE.Box3().setFromObject(obj);
@@ -1096,6 +1133,11 @@ class Pet3D {
     else if (this.keyboard) device = this.projBox(box3(this.keyboard));
     let mouse = null;
     if (mode === "desk" && this.mouse) mouse = this.projBox(box3(this.mouse));
+    for (const rec of saved) {
+      rec.obj.position.copy(rec.p);
+      rec.obj.rotation.copy(rec.r);
+      rec.obj.scale.copy(rec.s);
+    }
     this.sceneRoot.rotation.set(savedX, savedY, 0);
     this.sceneRoot.updateMatrixWorld(true);
 
@@ -1546,7 +1588,11 @@ function bootstrap() {
   function flushHitRegions() {
     if (!pet || !pet.regionsDirty) return;
     pet.regionsDirty = false;
-    origInvoke("set_hit_regions_3d", { regions: pet.hitRegionsRaw || [] }).catch(() => {});
+    const regions = pet.hitRegionsRaw || [];
+    const log = (window.__flushLog = window.__flushLog || []);
+    origInvoke("set_hit_regions_3d", { regions })
+      .then((r) => log.push(["ok", regions.length, r === undefined ? null : r]))
+      .catch((err) => log.push(["ERR", String(err), regions.length]));
   }
 
   // The Tauri IPC bridge (__TAURI_INTERNALS__) is frozen/non-writable, so we
