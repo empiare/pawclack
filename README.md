@@ -5,8 +5,12 @@
 > 你敲键盘，它也敲键盘。十五只猫轮流陪你上班的键鼠同步桌宠。
 >
 > **PawClack**（paw + clack，猫爪敲键盘的声音）是闭源桌宠 **Clack Clack 0.2.45**（Windows x64）的**非官方开源重建**：用 Rust + Tauri 2 重新实现了原版 `clack-clack.exe` 的后端，并沿用原版前端资源（HTML / JS / CSS / 音效 / 美术），可自行编译打包为 NSIS 安装程序。为兼容原版前端，应用本体、exe 名（`clack-clack.exe`）与 identifier 保持与原版一致。
+>
+> 在 0.2.45 重建版基础上，本项目新增了 **3D 猫咪渲染**：全部 15 个品种都是基于原版配色构建的 three.js 程序化 3D 模型——鼠标悬停在猫身上时可以左右旋转，平时会按窗口在屏幕中的位置自动朝屏幕中轴线（屏幕中心）侧身一定角度，营造「你和猫都朝着屏幕正中」的沉浸感。原版 2D 渲染保留为后备（WebGL 不可用时自动回退）。
 
-![预览](docs/preview.png)
+| 原版 2D 画面 | 3D 猫咪（本仓库新增） |
+|---|---|
+| ![2D 预览](docs/preview.png) | ![3D 预览](docs/preview-3d.png) |
 
 ## ⚠️ 声明与版权
 
@@ -18,6 +22,7 @@
 
 ## 功能特性
 
+- **3D 猫咪（本仓库新增）**：15 个品种全部为程序化 3D 模型（three.js），支持鼠标悬停左右旋转、按屏幕中轴线自动侧身朝向、眼睛 / 头部跟随鼠标；配套 3D 键盘（按键下沉）、3D 鼠标（猫爪握持）、3D 键名气泡、Party Time 打碟机与 Game Time 手柄道具；WebGL 不可用时自动回退原版 2D 画面。
 - **键鼠同步**：全局 Raw Input 监听键盘 / 鼠标（不读按键内容、不记录历史），猫爪实时敲击，并在键位上方浮出键名气泡。
 - **十五只猫**：黑猫、白猫、暹罗猫、奶牛猫、黄粽子、金渐层、银渐层、布偶猫、狮子猫、三花猫、狸花猫、豹猫、美短虎斑、蓝白猫、蓝猫；支持「猫猫图鉴」浏览 / 筛选 / 搜索、收藏、改名、自动换班与换班对峙动画。
 - **三种工作模式**：牛马模式（键鼠同步）、Party Time（WASAPI Loopback 本地音频分析，猫猫跟着节拍打碟）、Game Time（XInput 手柄，Xbox / PS5 / Hitbox 外观）。
@@ -91,10 +96,11 @@ npm run build
 
 ```
 .
-├─ frontend/            原版内嵌前端资源（构建实际使用，与官方 exe 内解压结果逐字节一致）
-│  ├─ index.html        主窗口（桌宠）入口
-│  ├─ settings.html     设置窗口入口
-│  └─ assets/           4 个混淆 JS、CSS、8 个 WAV 音效、1 个 JPG、帧计时 Worker
+├─ frontend/            构建使用的前端资源：原版资源 + 3D 渲染器
+│  ├─ index.html        主窗口（桌宠）入口（在原版基础上增加 3D 模块脚本引用）
+│  ├─ settings.html     设置窗口入口（原版）
+│  └─ assets/           原版 4 个混淆 JS、CSS、8 个 WAV 音效、1 个 JPG、帧计时 Worker
+│     └─ 3d/            pawclack3d.js（本仓库 3D 渲染器）、three.module.js / three.core.js（three.js r188，MIT）、THREE-LICENSE.txt
 ├─ frontend-deobf/      前端反混淆可读版（webcrack + prettier，仅用于阅读，构建未使用）
 ├─ src-tauri/           Rust 后端（Tauri 2.12.7）
 │  ├─ src/              后端源码（见下表）
@@ -103,13 +109,14 @@ npm run build
 │  ├─ Cargo.toml        依赖版本按原版二进制内嵌的 crate 版本钉死
 │  ├─ Cargo.lock
 │  ├─ tauri.conf.json   产品名 / identifier / CSP / frontendDist=../frontend / NSIS 配置
-│  └─ build.rs          tauri_build::build()
+│  └─ build.rs          tauri_build::build()（并监听 ../frontend 变化以重新嵌入资源）
 ├─ docs/
-│  ├─ PROTOCOL.md       前后端协议：25 个命令 / 9 个事件 / 37 个设置字段 / 更新与菜单
+│  ├─ PROTOCOL.md       前后端协议：26 个命令 / 9 个事件 / 37 个设置字段 / 更新与菜单 / 3D 渲染层
 │  ├─ REVERSE_ENGINEERING.md  逆向与重建过程记录（0.2.45）
-│  └─ preview.png
+│  ├─ preview.png       2D 预览
+│  └─ preview-3d.png    3D 预览
 ├─ package.json         Tauri CLI 脚本（npm run build）
-├─ LICENSE              MIT（仅覆盖 src-tauri 下重写的代码）
+├─ LICENSE              MIT（覆盖 src-tauri 下重写的代码与 3D 渲染器；原版资源除外）
 ├─ NOTICE.md            原版资源归属与第三方声明
 └─ .github/workflows/build.yml
 ```
@@ -120,11 +127,11 @@ npm run build
 |---|---|
 | `src/main.rs` | 入口 → `clack_clack_lib::run()` |
 | `src/lib.rs` | Builder、setup、主窗口、托盘与 9 语言菜单、设置窗口、窗口事件、光标命中 / 悬停 / 拖动、心跳与持久化线程 |
-| `src/commands.rs` | 25 个 `#[tauri::command]` 与内部辅助 |
+| `src/commands.rs` | 26 个 `#[tauri::command]` 与内部辅助（含 3D 渲染用的 `get_display_pose`） |
 | `src/state.rs` | 运行时状态与事件载荷结构（`InputFrame` / `GamepadFrame` / `AudioStatus` 等） |
 | `src/settings.rs` | `Settings` / `SettingsPatch` / `StoredState`，`settings.json` 读写，猫名校验 |
 | `src/platform/windows.rs` | RawInput 键鼠监听（`ClackClackRawInputSink`）、XInput 手柄轮询 |
-| `src/win7_surface.rs` | 逐像素 alpha 分层窗 `ClackClackSurface`（`present_win7_frame` → `UpdateLayeredWindow`） |
+| `src/win7_surface.rs` | 逐像素 alpha 分层窗 `ClackClackSurface`（`present_win7_frame` → `UpdateLayeredWindow`，隐藏时不被帧推送重新显示） |
 | `src/audio_monitor.rs` | WASAPI loopback 采集（Party Time）→ `dj-audio` 事件 |
 | `src/fullscreen.rs` | 全屏检测线程、运行中应用列表、选择要隐藏的程序 |
 | `src/update.rs` | 拉取 `latest.json`（Gitee → GitHub）、Ed25519 验签、semver、下载 / 校验 / 另存 |
@@ -142,6 +149,7 @@ npm run build
 6. **语言与文案**：托盘菜单 9 语言、`diag.log` 与错误文案大部分取自原版字符串表，少数边角错误消息为重建。
 7. **更新检查**：沿用原版的更新源与内置公钥，检查到官方新版本时会下载官方安装包（签名校验通过后由用户选择保存位置），不会自动安装。
 8. **平台**：只实现并验证了 Windows；macOS 分支仅为占位。
+9. **3D 渲染（本仓库新增，非原版功能）**：`frontend/assets/3d/pawclack3d.js` 以 three.js 程序化建模呈现 15 个品种，基于原版配色近似而非原版手绘帧；换猫为即时切换 3D 模型（无原版 2D 换班走位 / 顶头对峙动画）；按键气泡仍显示真实键名，但猫爪落点与键盘按键为近似映射；`frontend/index.html` 增加了一行 3D 模块脚本引用（`frontend/` 中其余原版资源保持逐字节一致）。3D 渲染不改变原版前端的设置、声音、右键/托盘菜单、命中区域与心跳逻辑——它们仍由原版前端在后台运行。2D 经典版存档见 Releases 的 `v0.2.45-2d`（源码标签同名）。
 
 ## 相对原版行为修复记录
 
@@ -161,9 +169,10 @@ npm run build
 
 - 原作者 [Chingyim](https://github.com/Chingyim) 与官方项目 [Clack-Clack](https://github.com/Chingyim/Clack-Clack)。
 - Party Time 模式的创意灵感来自开源项目 [DJPet](https://github.com/buyicxp/DJPet)；原版桌宠创作灵感来自抖音博主「米粒」。
-- [Tauri](https://tauri.app/)、[Rust](https://www.rust-lang.org/) 及其生态。
+- [Tauri](https://tauri.app/)、[Rust](https://www.rust-lang.org/)、[three.js](https://threejs.org/) 及其生态。
 
 ## 许可
 
-- `src-tauri/` 下的重建代码：MIT，见 [LICENSE](LICENSE)。
-- 原版前端资源、图标、名称与美术：版权归原作者所有，见 [NOTICE.md](NOTICE.md)。
+- `src-tauri/` 下的重建代码与 `frontend/assets/3d/pawclack3d.js`：MIT，见 [LICENSE](LICENSE)。
+- 第三方 [three.js](https://threejs.org/)（r188）：MIT，许可证全文见 `frontend/assets/3d/THREE-LICENSE.txt`。
+- 原版前端资源（`frontend/` 中除 `assets/3d/` 与 `index.html` 新增行外的部分）、图标、名称与美术：版权归原作者所有，见 [NOTICE.md](NOTICE.md)。

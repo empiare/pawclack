@@ -96,6 +96,54 @@ pub fn get_state(state: State<AppState>) -> StateResponse {
     }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DisplayPoseResponse {
+    pub window_x: i32,
+    pub window_y: i32,
+    pub window_width: u32,
+    pub window_height: u32,
+    pub monitor_left: i32,
+    pub monitor_top: i32,
+    pub monitor_width: u32,
+    pub monitor_height: u32,
+    pub scale_factor: f64,
+}
+
+/// Geometry of the pet window relative to its monitor. The 3D renderer uses
+/// it to orient the pet toward the center axis of the screen.
+#[tauri::command]
+pub fn get_display_pose(window: tauri::WebviewWindow) -> DisplayPoseResponse {
+    let scale_factor = window.scale_factor().unwrap_or(1.0).max(0.1);
+    let position = window.outer_position().ok();
+    let size = window.outer_size().ok();
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten());
+    let (monitor_left, monitor_top, monitor_width, monitor_height) = match monitor {
+        Some(m) => (
+            m.position().x,
+            m.position().y,
+            m.size().width,
+            m.size().height,
+        ),
+        None => (0, 0, 1920, 1080),
+    };
+    DisplayPoseResponse {
+        window_x: position.map(|p| p.x).unwrap_or(0),
+        window_y: position.map(|p| p.y).unwrap_or(0),
+        window_width: size.map(|s| s.width).unwrap_or(0),
+        window_height: size.map(|s| s.height).unwrap_or(0),
+        monitor_left,
+        monitor_top,
+        monitor_width,
+        monitor_height,
+        scale_factor,
+    }
+}
+
 #[tauri::command]
 pub fn get_settings_state(state: State<AppState>) -> SettingsStateResponse {
     let rt = state.runtime.lock().unwrap();

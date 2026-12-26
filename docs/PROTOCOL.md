@@ -2,9 +2,9 @@
 
 以下协议由反混淆前端（`frontend-deobf/`）与原版二进制字符串表互证整理，重建版实现与之保持一致。
 
-## invoke 命令（25）
+## invoke 命令（26）
 
-`get_state`、`get_settings_state`、`set_hit_regions{regions}`、`request_permission{kind}`、
+`get_state`、`get_display_pose`、`get_settings_state`、`set_hit_regions{regions}`、`request_permission{kind}`、
 `open_privacy_settings{kind}`、`begin_drag`、`reset_window_bounds{width,height}`、`diag_note{note}`、
 `update_settings{patch}`、`renderer_heartbeat`、`pet_hidden`、`set_pet_hidden{hidden}`、
 `autostart_enabled`、`set_autostart{enabled}`、`open_link{url}`、`reveal_download{path}`、
@@ -73,3 +73,26 @@ alwaysOnTop, showOnAllSpaces, reducedMotion, hideInFullscreen, fullscreenTargets
   `PER_MONITOR_AWARE_V2`，否则坐标会被当作逻辑坐标。
 - **原生拖动**：CPU 表面模式下 `#pet` canvas 是 `hidden`，前端的 pointer 事件不会触发，拖动由 Rust
   光标监视线程在“左键按下沿 + 光标在命中区域内 + 未穿透 + 未隐藏”时调用 `window.start_dragging()` 完成。
+
+## 3D 渲染层（本仓库新增）
+
+`frontend/assets/3d/pawclack3d.js`（three.js r188）在主窗口原入口脚本之前以 module 方式加载，不修改原前端的
+其它资源，也不改变 Rust 侧协议：
+
+- **接入方式**：Tauri 的 `__TAURI_INTERNALS__` 不可写，因此渲染器 hook 的是
+  `CanvasRenderingContext2D.prototype.getImageData`。它识别原前端 CPU 表面模式的离屏 2D 画布（未挂载 DOM、
+  宽高比 564:480），对请求的子矩形返回 3D 帧对应区域（straight RGBA）。原前端照常计算脏矩形、调用
+  `present_win7_frame` 并发送 `x-width/x-height/x-rx/x-ry/x-rw/x-rh`。
+- **补帧**：原前端空闲时约 30 fps；3D 渲染器在 `requestAnimationFrame` 中渲染，当距上次 `present_win7_frame`
+  超过 22 ms、且原前端仍在活动（`lastOrigPresent < 700ms`、未隐藏）时，自行以全帧 headers 调用
+  `present_win7_frame` 把帧率补到 ~60 fps。`win7_surface` 在 `set_visible(false)` 后会抑制 `present` 自动重新显示。
+- **`get_display_pose`（新增）**：返回 `{windowX, windowY, windowWidth, windowHeight, monitorLeft, monitorTop,
+  monitorWidth, monitorHeight, scaleFactor}`（物理像素），供渲染器计算窗口相对显示器中轴的偏移。
+- **朝向逻辑**：
+  - 悬停（光标在猫的椭圆区域或键盘区域，按 `scale` 设置的反缩放坐标判定）时：`yaw = 基准角 + (光标相对猫中心的横向比例) × 52°`，`pitch = 纵向比例 × 9°`，可随鼠标左右旋转；
+  - 非悬停时：`yaw = -(窗口中心 − 显示器中心) / (显示器宽 / 2) × 24°`，窗口在屏幕左半边时向右转向中心、右半边时向左，中心处为正向；
+  - 头部与瞳孔额外跟随光标（本地 look-at），不影响身体朝向。
+- **事件与数据**：只用现有 `pet-input` / `pet-settings` / `pet-action` / `gamepad-frame` /
+  `dj-audio` 事件，以及 `get_state` / `get_display_pose` 的定时同步；品种、缩放、镜像、工作模式、
+  `showKeyBubbles`、`privacyMode`、`paused`、`reducedMotion`、`christmasAccessory` 等设置都从 `pet-settings` 读取。
+- **回退**：WebGL 初始化或渲染抛错时置 `fallback2d`，`getImageData` 直接返回原 2D 画布像素。

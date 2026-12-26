@@ -68,6 +68,9 @@ mod imp {
         pub y: i32,
         pub alpha: u8,
         pub visible: bool,
+        /// Set while the pet is intentionally hidden (tray hide / fullscreen).
+        /// Presenting frames must not pop the surface back up in that state.
+        pub suppressed: bool,
     }
 
     unsafe impl Send for Surface {}
@@ -144,6 +147,7 @@ mod imp {
                 y,
                 alpha: 255,
                 visible: false,
+                suppressed: false,
             };
             surface.resize(width, height)?;
             surface.x = x;
@@ -228,7 +232,7 @@ mod imp {
                     windows::Win32::UI::HiDpi::SetThreadDpiAwarenessContext(prev_ctx);
                 }
                 update.map_err(|err| format!("present failed: {err}"))?;
-                if !self.visible {
+                if !self.visible && !self.suppressed {
                     let _ = ShowWindow(self.hwnd, SW_SHOWNOACTIVATE);
                     self.visible = true;
                 }
@@ -315,6 +319,7 @@ mod imp {
     pub fn set_visible(visible: bool) {
         let mut guard = SURFACE.lock().unwrap();
         if let Some(surface) = guard.as_mut() {
+            surface.suppressed = !visible;
             unsafe {
                 let _ = ShowWindow(
                     surface.hwnd,

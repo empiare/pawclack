@@ -50,6 +50,7 @@ pub fn run() {
         .manage(state::AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::get_state,
+            commands::get_display_pose,
             commands::set_hit_regions,
             commands::get_settings_state,
             commands::request_permission,

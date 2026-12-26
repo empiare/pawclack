@@ -18,8 +18,9 @@
 ## 代码风格
 
 - Rust：`cargo fmt` 格式化，避免新增编译告警。
-- 前端 `/frontend` 是原版字节一致的构建资源，**不要直接改动**；需要调整前端行为时，优先确认能否在
-  Rust 侧通过协议兼容的方式解决（参见 `docs/PROTOCOL.md` 的「实现要点」）。
+- 前端 `/frontend` 中除 `assets/3d/` 与 `index.html` 的 3D 模块脚本引用之外，其余是同原版字节一致的构建资源，
+  **不要直接改动**；3D 渲染器源码位于 `frontend/assets/3d/pawclack3d.js`。需要调整原版前端行为时，优先确认能否在
+  Rust 侧或 3D 渲染层通过协议兼容的方式解决（参见 `docs/PROTOCOL.md`）。
 
 ## 许可与版权
 

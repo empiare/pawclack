@@ -9,14 +9,18 @@
 **不在本仓库 MIT 许可证的覆盖范围内**：
 
 - "Clack Clack" 名称、产品图标与应用标识（`dev.mossling.companion`）；
-- `frontend/`：HTML / JavaScript / CSS、8 个 WAV 音效、1 个 JPG 图片、帧计时 Worker；
+- `frontend/`：HTML / JavaScript / CSS、8 个 WAV 音效、1 个 JPG 图片、帧计时 Worker（其中 `assets/3d/` 与 `index.html` 中新增的 3D 模块脚本引用为本仓库新增内容，不属于原版资源）；
 - `frontend-deobf/`：上述前端资源的反混淆可读版本（同样的内容与音效 / 图片资源）；
 - `src-tauri/icons/`：由原版可执行文件 PE 图标资源还原的图标；
 - 原版更新清单地址、Ed25519 公钥与 9 国语言托盘文案。
 
 ## 重建代码
 
-`src-tauri/` 下的 Rust 实现为基于公开行为与协议独立重写的代码，以 MIT 许可证发布，见 `LICENSE`。
+`src-tauri/` 下的 Rust 实现与 `frontend/assets/3d/pawclack3d.js`（3D 渲染器）为本项目独立编写的代码，以 MIT 许可证发布，见 `LICENSE`。
+
+## 第三方开源组件
+
+- **three.js**（r188，MIT License，Copyright © 2010-2026 three.js authors）：`frontend/assets/3d/three.module.js`、`frontend/assets/3d/three.core.js`，许可证全文见 `frontend/assets/3d/THREE-LICENSE.txt`。用于 3D 猫咪渲染。
 
 ## 致敬与灵感
 
